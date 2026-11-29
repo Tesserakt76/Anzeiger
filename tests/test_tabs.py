@@ -339,6 +339,47 @@ class TabsTest(unittest.TestCase):
         tab.navigate(CONFIG_URL)
         self.assertEqual(labels("1.0"), [])   # eingebaute Seite: kein Quelltext
 
+    def test_foreign_images_load_on_click(self):
+        from anzeiger import net
+        from anzeiger.layout import render_html
+        from anzeiger.view import LOAD_IMAGE
+        png, _data = self.picture()
+        tab = self.app.tab
+        view, text = tab.view, tab.view.text
+        tab._show(render_html('<p><img src="https://cdn.b.de/x.png" alt="X"> <a href="/ziel">'
+                              '<img src="https://cdn.b.de/y.png"></a> <img src="https://cdn.b.de/x.png">'
+                              ' <img src="/eigen.png"></p>', "https://a.de/"))
+        self.assertEqual(view.blocked_images(), [0, 1, 2])   # eigenes Bild wird von selbst geladen
+
+        def target(number):
+            with mock.patch.object(view, "_index_at", return_value=text.tag_ranges(f"img:{number}")[0]):
+                return view._target(None)
+
+        url, info = target(0)
+        self.assertEqual(url, LOAD_IMAGE + "0")
+        self.assertIn("Klicken zum Laden", info)
+        self.assertEqual(target(1)[0], "https://a.de/ziel")   # im Link: Klick folgt dem Link
+        with mock.patch.object(view, "_index_at", return_value=text.tag_ranges("img:1")[0]):
+            entries = view.context_entries(None)
+        labels = [entry and entry[0] for entry in entries]
+        self.assertIn("Bild laden", labels)
+        self.assertIn("Alle nicht geladenen Bilder laden (3)", labels)
+
+        response = net.Response("https://cdn.b.de/x.png", 200, "OK", "image/png", None, png)
+        with mock.patch("anzeiger.net.fetch", return_value=response) as fetch:
+            with mock.patch.object(view, "_target", return_value=(LOAD_IMAGE + "0", None)):
+                view._on_press(None)
+                view._on_release(mock.Mock(state=0))
+            for _ in range(200):
+                self.app._poll()
+                if len(text.image_names()) == 2:
+                    break
+                time.sleep(0.01)
+        self.assertEqual(sorted(call.args[0] for call in fetch.call_args_list), ["https://cdn.b.de/x.png"] * 2)
+        self.assertEqual(fetch.call_args.kwargs["first_party"], "https://a.de/")   # keine fremden Cookies
+        self.assertEqual(len(text.image_names()), 2)   # beide Platzhalter mit derselben Adresse
+        self.assertEqual(view.blocked_images(), [1])
+
     def test_field_context_menu(self):
         from anzeiger.layout import render_html
         tab = self.app.tab

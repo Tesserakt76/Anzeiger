@@ -43,7 +43,8 @@ class Tab:
         self.view = PageView(app.notebook, on_link=self.follow_link, on_hover=app.on_hover,
                              on_submit=self.submit_form, on_link_new_tab=app.open_in_new_tab,
                              on_zoom=app.zoom_step, zoom=app.settings.zoom,
-                             on_save_image=self.save_image, on_view_source=self.view_source)
+                             on_save_image=self.save_image, on_view_source=self.view_source,
+                             on_load_images=self.load_images)
         app.bind_tab_keys(self.view.text)
         self.history: list[str] = []
         self.position = -1
@@ -370,31 +371,42 @@ class Tab:
         return None
 
     def _load_images(self, page: Page) -> None:
-        generation = self.generation
-        max_width = self.app.content_width()
-        results = self.app.results
         for number, op in self.view.images[:MAX_IMAGES_PER_PAGE]:
             if self._image_note(page.url, op) is not None:
                 continue
             if op.src in page.preloaded:   # schon mit der Seite geladen
                 self.view.set_image(number, page.preloaded[op.src])
                 continue
+            self._fetch_image(page.url, number, op)
 
-            def work(number: int = number, op: ImageOp = op) -> None:
-                if generation != self.generation:
-                    return
-                try:
-                    response = net.fetch(op.src, accept="image/png,image/jpeg,image/gif,image/webp,image/bmp",
-                                         max_bytes=net.MAX_IMAGE_BYTES, first_party=page.url)
-                    if response.status >= 400:
-                        raise images.ImageError(f"HTTP {response.status}")
-                    data, _size = images.decode_image(response.body, op.width, op.height, max_width)
-                    results.put((self, generation, "image", (number, data)))
-                except Exception as error:
-                    results.put((self, generation, "image-error",
-                                 (number, t("image.failed", error=error, url=op.src))))
+    def load_images(self, numbers: list[int]) -> None:
+        """Lädt auf Wunsch Bilder, die nicht von selbst geladen werden (z.B. von fremden Servern)."""
+        if self.page is None:
+            return
+        for number in numbers:
+            self._fetch_image(self.page.url, number, self.view.images[number][1])
 
-            self.app.image_pool.submit(work)
+    def _fetch_image(self, page_url: str, number: int, op: ImageOp) -> None:
+        """Lädt ein Bild im Hintergrund; das Ergebnis kommt über die Ergebnis-Warteschlange."""
+        generation = self.generation
+        max_width = self.app.content_width()
+        results = self.app.results
+
+        def work() -> None:
+            if generation != self.generation:
+                return
+            try:
+                response = net.fetch(op.src, accept="image/png,image/jpeg,image/gif,image/webp,image/bmp",
+                                     max_bytes=net.MAX_IMAGE_BYTES, first_party=page_url)
+                if response.status >= 400:
+                    raise images.ImageError(f"HTTP {response.status}")
+                data, _size = images.decode_image(response.body, op.width, op.height, max_width)
+                results.put((self, generation, "image", (number, data)))
+            except Exception as error:
+                results.put((self, generation, "image-error",
+                             (number, t("image.failed", error=error, url=op.src))))
+
+        self.app.image_pool.submit(work)
 
 
 class App:

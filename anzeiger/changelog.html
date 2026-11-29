@@ -10,6 +10,31 @@ Schema <b>Major.Minor.Patch</b>:</p>
 <p><a href="about:start">Zurück zur Startseite</a></p>
 <hr>
 
+<h2 id="v0.15.0">0.15.0 – 26.11.2026 (Minor)</h2>
+<ul>
+  <li><b>Neu: Bilder von fremden Servern lassen sich per Klick nachladen.</b> Bilder, die nicht auf
+      demselben Server wie die Seite liegen, lädt der Anzeiger weiterhin nicht von selbst; an ihrer
+      Stelle steht der graue Platzhalter <code>[Bild: alt-Text]</code> bzw. <code>[Bild]</code>.
+      Ein Klick auf diesen Platzhalter lädt das Bild jetzt doch und setzt es an seiner Stelle in die
+      Seite ein. Beim Überfahren zeigt der Mauszeiger eine Hand, die Statuszeile nennt die
+      Bildadresse mit dem Hinweis „Klicken zum Laden“.
+    <ul>
+      <li>Kommt dieselbe Bildadresse mehrfach auf der Seite vor, werden mit einem Klick alle diese
+          Platzhalter ersetzt.</li>
+      <li>Steckt der Platzhalter in einem Link, folgt ein Linksklick wie bisher dem Link. Das Bild lässt
+          sich dann über das Kontextmenü (rechte Maustaste) mit <b>Bild laden</b> holen.</li>
+      <li>Neu im Kontextmenü ist außerdem <b>Alle nicht geladenen Bilder laden (n)</b>, sobald die
+          Seite mehr als ein solches Bild enthält – praktisch bei Seiten, deren Bilder alle auf einem
+          fremden Bildserver (CDN) liegen.</li>
+      <li>Auch nachgeladene Bilder bekommen keine Cookies des fremden Servers: Es gilt dieselbe Regel
+          wie für alle Anfragen, Cookies nur für den Server der Seite.</li>
+      <li>Die Einschränkung auf PNG, JPEG, GIF, BMP und WebP und die Größengrenzen bleiben bestehen.
+          Lässt sich ein Bild nicht laden, nennt die Statuszeile beim Überfahren den Grund.</li>
+      <li>In Rastertabellen bleiben Bilder fremder Server ein Platzhalter ohne Klickfunktion.</li>
+    </ul>
+  </li>
+</ul>
+
 <h2 id="v0.14.0">0.14.0 – 14.11.2026 (Minor)</h2>
 <ul>
   <li><b>Neu: Bilder in Rastertabellen sind als Link erreichbar.</b> Tabellen mit mehreren Spalten

@@ -22,6 +22,8 @@ from .layout import (BASE_SIZE, TEXT_KINDS, AnchorOp, FieldOp, FoldEndOp, FoldSt
 
 EXPANDED = "\u25be"   # ▾
 COLLAPSED = "\u25b8"  # ▸
+# Klickziel eines nachladbaren Bild-Platzhalters; das Leerzeichen macht es als Seitenlink unmöglich.
+LOAD_IMAGE = "load image:"
 
 LINK_COLOR = "#1a0dab"
 DIM_COLOR = "#6b6b6b"
@@ -53,12 +55,14 @@ class PageView(ttk.Frame):
                  on_link_new_tab: Callable[[str], None] | None = None,
                  on_zoom: Callable[[int], None] | None = None, zoom: int = 100,
                  on_save_image: Callable[[str], None] | None = None,
-                 on_view_source: Callable[[], None] | None = None) -> None:
+                 on_view_source: Callable[[], None] | None = None,
+                 on_load_images: Callable[[list[int]], None] | None = None) -> None:
         super().__init__(master)
         self.on_link = on_link
         self.on_link_new_tab = on_link_new_tab
         self.on_save_image = on_save_image
         self.on_view_source = on_view_source
+        self.on_load_images = on_load_images
         self.on_zoom = on_zoom
         self.zoom = zoom   # Prozent
         self.on_hover = on_hover
@@ -99,6 +103,7 @@ class PageView(ttk.Frame):
         self._hover: str | None = None
         self.images: list[tuple[int, ImageOp]] = []
         self._shown_images: set[int] = set()   # Nummern der eingesetzten (geladenen) Bilder
+        self._blocked_images: set[int] = set()   # nicht geladen, aber per Klick nachladbar
         self.page_url = ""
         self.menu = tk.Menu(self, tearoff=False)
         self._fields: list[_Field] = []
@@ -285,6 +290,7 @@ class PageView(ttk.Frame):
         self._style_tags.clear()
         self.images.clear()
         self._shown_images.clear()
+        self._blocked_images.clear()
         for tag in self.text.tag_names():
             if tag.startswith(("href:", "info:", "img:", "fold:", "toggle:")):
                 self.text.tag_delete(tag)
@@ -348,6 +354,10 @@ class PageView(ttk.Frame):
                 number = len(self.images)
                 self.images.append((number, op))
                 note = image_note(op)
+                if note is not None and op.src and self.on_load_images:
+                    self._blocked_images.add(number)
+                    if op.style.href is None:
+                        note = t("image.click_to_load", note=note)
                 label = t("image.placeholder_alt", alt=op.alt) if op.alt else t("image.placeholder")
                 message = note or t("image.loading", url=op.src)
                 tags = self._tags(op.style) + ("dim", f"img:{number}",
@@ -388,6 +398,7 @@ class PageView(ttk.Frame):
         photo = self._photo(ppm)
         self._photos.append(photo)
         self._shown_images.add(number)
+        self._blocked_images.discard(number)
         start, end = ranges[0], ranges[1]
         tags = [t for t in self.text.tag_names(start) if not t.startswith(("info:", "dim"))]
         self.text.configure(state="normal")
@@ -399,6 +410,20 @@ class PageView(ttk.Frame):
 
     def image_failed(self, number: int, message: str) -> None:
         self._info_tag(f"img:{number}", message)
+
+    def blocked_images(self, src: str | None = None) -> list[int]:
+        """Nummern der nicht geladenen, nachladbaren Bilder (nur die mit Adresse `src`)."""
+        return sorted(n for n in self._blocked_images if src is None or self.images[n][1].src == src)
+
+    def load_images(self, numbers: list[int]) -> None:
+        """Lädt nicht geladene Bilder auf Wunsch doch noch (z.B. von fremden Servern)."""
+        numbers = [n for n in numbers if n in self._blocked_images]
+        if not numbers or not self.on_load_images:
+            return
+        for number in numbers:
+            self._blocked_images.discard(number)
+            self._info_tag(f"img:{number}", t("image.loading", url=self.images[number][1].src))
+        self.on_load_images(numbers)
 
     def scroll_to(self, anchor: str) -> bool:
         mark = self._anchors.get(anchor)
@@ -700,8 +725,11 @@ class PageView(ttk.Frame):
         if index is None:
             return None, None
         url = info = None
+        blocked = None
         for tag in self.text.tag_names(index):
-            if tag in self._hrefs:
+            if tag.startswith("img:") and int(tag[4:]) in self._blocked_images:
+                blocked = tag[4:]
+            elif tag in self._hrefs:
                 url = self._hrefs[tag]
             elif tag.startswith("toggle:"):
                 url = tag
@@ -710,6 +738,8 @@ class PageView(ttk.Frame):
                          .get(kind or "", "layout.toggle_sublist"))
             elif tag in self._infos:
                 info = self._infos[tag]
+        if url is None and blocked is not None:
+            url = LOAD_IMAGE + blocked
         return url, info
 
     def _set_hover(self, message: str | None, is_link: bool = False) -> None:
@@ -720,7 +750,7 @@ class PageView(ttk.Frame):
 
     def _on_motion(self, event: tk.Event) -> None:
         url, info = self._target(event)
-        message = info if url and url.startswith("toggle:") else url or info
+        message = info if url and url.startswith(("toggle:", LOAD_IMAGE)) else url or info
         self._set_hover(message, is_link=url is not None)
 
     def _on_press(self, event: tk.Event) -> None:
@@ -732,6 +762,8 @@ class PageView(ttk.Frame):
         if url and url == self._pressed and not self.text.tag_ranges("sel"):
             if url.startswith("toggle:"):
                 self.toggle_fold(url)
+            elif url.startswith(LOAD_IMAGE):
+                self.load_images(self.blocked_images(self.images[int(url[len(LOAD_IMAGE):])][1].src))
             elif event.state & 0x0004 and self.on_link_new_tab:   # Strg+Klick
                 self.on_link_new_tab(url)
             else:
@@ -740,7 +772,7 @@ class PageView(ttk.Frame):
 
     def _on_middle_press(self, event: tk.Event) -> str | None:
         url, _ = self._target(event)
-        self._pressed = url if url and not url.startswith("toggle:") else None
+        self._pressed = url if url and not url.startswith(("toggle:", LOAD_IMAGE)) else None
         return "break" if self._pressed else None
 
     def _on_middle_release(self, event: tk.Event) -> str | None:
@@ -762,15 +794,26 @@ class PageView(ttk.Frame):
                 return self.images[int(tag[4:])][1]
         return None
 
+    def _blocked_at(self, event: tk.Event) -> ImageOp | None:
+        """Nachladbarer Bild-Platzhalter unter dem Mauszeiger."""
+        index = self._index_at(event)
+        if index is None:
+            return None
+        for tag in self.text.tag_names(index):
+            if tag.startswith("img:") and int(tag[4:]) in self._blocked_images:
+                return self.images[int(tag[4:])][1]
+        return None
+
     # -- Kontextmenü ------------------------------------------------------------
 
     def context_entries(self, event: tk.Event) -> MenuEntries:
         """Einträge für einen Rechtsklick in die Seite an der Stelle des Ereignisses."""
         url, _ = self._target(event)
-        if url and url.startswith("toggle:"):
+        if url and url.startswith(("toggle:", LOAD_IMAGE)):
             url = None
         image = self._image_at(event)
-        groups: list[MenuEntries] = [[], [], []]
+        blocked = self._blocked_at(event)
+        groups: list[MenuEntries] = [[], [], [], []]
         if self.text.tag_ranges("sel"):
             groups[0].append((t("context.copy"), self.copy_selection, True))
         if url and self.on_link_new_tab:
@@ -782,8 +825,15 @@ class PageView(ttk.Frame):
                 groups[1].append((t("context.open_image_new_tab"), lambda: self.on_link_new_tab(src), True))
             if self.on_save_image:
                 groups[1].append((t("context.save_image"), lambda: self.on_save_image(src), True))
+        if blocked is not None:
+            numbers = self.blocked_images(blocked.src)
+            groups[2].append((t("context.load_image"), lambda: self.load_images(numbers), True))
+        all_blocked = self.blocked_images()
+        if len(all_blocked) > 1:
+            groups[2].append((t("context.load_all_images", count=len(all_blocked)),
+                              lambda: self.load_images(all_blocked), True))
         if self.on_view_source and net.is_supported(self.page_url):
-            groups[2].append((t("context.view_source"), self.on_view_source, True))
+            groups[3].append((t("context.view_source"), self.on_view_source, True))
         entries: MenuEntries = []
         for group in groups:
             if group:
