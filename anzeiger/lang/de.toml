@@ -26,7 +26,7 @@ bookmarks_menu = "Lesezeichen"
 window_title = "{title} – Anzeiger"
 new_tab = "Neuer Tab"
 loading_tab = "Lädt …"
-only_http = "Nur HTTP und HTTPS werden unterstützt: {url}"
+only_http = "Nur HTTP, HTTPS und lokale Dateien (file:) werden unterstützt: {url}"
 loading = "Lade {url} …"
 sending = "Sende Formular an {url} …"
 done = "Fertig"
@@ -37,6 +37,8 @@ unknown_action = "Unbekannte Aktion."
 unsupported_type = "Inhaltstyp „{type}“ wird nicht unterstützt."
 secure = "Verschlüsselte Verbindung (HTTPS), das Zertifikat des Servers wurde geprüft."
 insecure = "Unverschlüsselte Verbindung (HTTP) – andere können mitlesen und Inhalte verändern."
+local = "Lokale Datei auf diesem Rechner – es wurde nichts über das Netz übertragen."
+local_from_web = "Webseiten dürfen nicht auf lokale Dateien verweisen: {url}"
 
 [tab_menu]
 reload = "Neu laden"
@@ -114,16 +116,24 @@ too_large = "Bild zu groß ({width}×{height})"
 broken = "Bild beschädigt: {error}"
 page_info = "{format}, {width}×{height} Pixel"
 page_scaled = " – verkleinert auf {width}×{height}"
+local_from_web = "Lokale Datei auf einer Webseite – nicht geladen: {url}"
 
 [net]
 redirect_unsupported = "Weiterleitung auf nicht unterstütztes Protokoll: {url}"
-only_http = "Nur HTTP und HTTPS werden unterstützt."
+only_http = "Nur HTTP, HTTPS und lokale Dateien (file:) werden unterstützt."
 connection_failed = "Verbindung fehlgeschlagen: {error}"
 insecure_redirect = "Weiterleitung von HTTPS auf unverschlüsseltes HTTP nicht befolgt: {url}"
 read_failed = "Fehler beim Lesen: {error}"
 too_large = "Antwort zu groß (über {mb} MB)."
 unpack_failed = "Antwort nicht entpackbar: {error}"
 unpacked_too_large = "Entpackte Antwort zu groß."
+local_from_web = "Webseiten dürfen keine lokalen Dateien nachladen."
+
+[local]
+remote_host = "file-Adressen auf anderen Rechnern („{host}“) werden nicht unterstützt."
+not_found = "Datei nicht gefunden: {path}"
+permission = "Keine Berechtigung zum Lesen: {path}"
+read_failed = "Datei kann nicht gelesen werden: {error}"
 
 [bookmarks]
 root = "Lesezeichen"
@@ -133,7 +143,7 @@ add = "Lesezeichen für diese Seite"
 remove = "Lesezeichen entfernen"
 manage = "Lesezeichen verwalten"
 more = "… weitere unter „Lesezeichen verwalten“"
-only_web = "Nur Webseiten (HTTP/HTTPS) können als Lesezeichen gespeichert werden."
+only_web = "Nur Webseiten (HTTP/HTTPS) und lokale Dateien können als Lesezeichen gespeichert werden."
 saved = "Lesezeichen gespeichert: {title}"
 remove_title = "Lesezeichen entfernen?"
 remove_question = """Das Lesezeichen für
@@ -178,7 +188,8 @@ back_home = "Zurück zur Startseite"
 
 [page.start]
 tagline = "Ein einfacher Browser, der nur Text darstellt."
-protocols = "Unterstützt werden nur <b>HTTP</b> und <b>HTTPS</b>."
+protocols = """Unterstützt werden <b>HTTP</b>, <b>HTTPS</b> und lokale Dateien (<b>file:</b>, oder einfach einen Pfad
+wie <code>~/Dokumente/</code> eintippen). Webseiten dürfen nicht auf lokale Dateien zugreifen."""
 no_css = "Kein CSS, kein JavaScript, keine Popups."
 images = """Bilder werden nur geladen, wenn sie auf demselben Server (gleiche Domain, Subdomains zählen mit) wie die Seite liegen
 und im Format PNG, JPEG, GIF, BMP oder WebP vorliegen. Bilder von fremden Servern lassen sich per Klick auf den Platzhalter nachladen."""
@@ -304,6 +315,19 @@ text = """Die verschlüsselt (HTTPS) aufgerufene Adresse <code>{url}</code> leit
 und abschickst, und die Seite unterwegs verändern. Der Anzeiger ist der Weiterleitung deshalb
 nicht von selbst gefolgt."""
 continue = "Trotzdem unverschlüsselt öffnen"
+
+[page.directory]
+heading = "Verzeichnis {path}"
+parent = "↑ Übergeordnetes Verzeichnis"
+empty = "Das Verzeichnis ist leer."
+name = "Name"
+size = "Größe"
+modified = "Geändert"
+hidden.one = "{count} versteckter Eintrag"
+hidden.other = "{count} versteckte Einträge"
+bytes.one = "{count} Byte"
+bytes.other = "{count} Bytes"
+decimal_separator = ","
 
 [page.error]
 title = "Fehler"

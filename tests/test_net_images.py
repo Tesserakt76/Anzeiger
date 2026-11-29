@@ -16,12 +16,14 @@ class NetTest(unittest.TestCase):
     def test_source_target(self):
         self.assertEqual(net.source_target("view-source:https://a.de/x"), "https://a.de/x")
         self.assertEqual(net.source_target("VIEW-SOURCE:http://a.de/"), "http://a.de/")
-        for url in ("https://a.de/", "view-source:about:start", "view-source:file:///etc/passwd"):
+        self.assertEqual(net.source_target("view-source:file:///tmp/a.html"), "file:///tmp/a.html")
+        for url in ("https://a.de/", "view-source:about:start", "view-source:ftp://a.de/"):
             self.assertIsNone(net.source_target(url))
 
     def test_only_http(self):
         self.assertTrue(net.is_supported("HTTPS://x"))
-        for url in ("file:///etc/passwd", "ftp://x", "data:text/html,x", "javascript:x"):
+        self.assertFalse(net.is_supported("file:///etc/passwd"))   # lokal, nicht Netz
+        for url in ("ftp://x", "data:text/html,x", "javascript:x"):
             self.assertFalse(net.is_supported(url))
             with self.assertRaises(net.FetchError):
                 net.fetch(url)

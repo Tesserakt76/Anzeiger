@@ -26,7 +26,7 @@ bookmarks_menu = "Legosignoj"
 window_title = "{title} – Anzeiger"
 new_tab = "Nova langeto"
 loading_tab = "Ŝargas …"
-only_http = "Nur HTTP kaj HTTPS estas subtenataj: {url}"
+only_http = "Nur HTTP, HTTPS kaj lokaj dosieroj (file:) estas subtenataj: {url}"
 loading = "Ŝargas {url} …"
 sending = "Sendas formularon al {url} …"
 done = "Preta"
@@ -37,6 +37,8 @@ unknown_action = "Nekonata ago."
 unsupported_type = "Enhavtipo „{type}“ ne estas subtenata."
 secure = "Ĉifrita konekto (HTTPS), la atestilo de la servilo estis kontrolita."
 insecure = "Neĉifrita konekto (HTTP) – aliaj povas kunlegi kaj ŝanĝi la enhavon."
+local = "Loka dosiero en ĉi tiu komputilo – nenio estis transigita tra la reto."
+local_from_web = "Retpaĝoj ne rajtas ligi al lokaj dosieroj: {url}"
 
 [tab_menu]
 reload = "Reŝargi"
@@ -114,16 +116,24 @@ too_large = "bildo tro granda ({width}×{height})"
 broken = "bildo difektita: {error}"
 page_info = "{format}, {width}×{height} pikseloj"
 page_scaled = " – malgrandigita al {width}×{height}"
+local_from_web = "Loka dosiero en retpaĝo – ne ŝargita: {url}"
 
 [net]
 redirect_unsupported = "Alidirekto al nesubtenata protokolo: {url}"
-only_http = "Nur HTTP kaj HTTPS estas subtenataj."
+only_http = "Nur HTTP, HTTPS kaj lokaj dosieroj (file:) estas subtenataj."
 connection_failed = "Konekto malsukcesis: {error}"
 insecure_redirect = "Alidirekto de HTTPS al neĉifrita HTTP ne sekvita: {url}"
 read_failed = "Eraro dum legado: {error}"
 too_large = "Respondo tro granda (pli ol {mb} MB)."
 unpack_failed = "Respondo ne malpakeblas: {error}"
 unpacked_too_large = "Malpakita respondo tro granda."
+local_from_web = "Retpaĝoj ne rajtas ŝargi lokajn dosierojn."
+
+[local]
+remote_host = "file-adresoj en aliaj komputiloj („{host}“) ne estas subtenataj."
+not_found = "Dosiero ne trovita: {path}"
+permission = "Mankas permeso por legi: {path}"
+read_failed = "Ne eblas legi la dosieron: {error}"
 
 [bookmarks]
 root = "Legosignoj"
@@ -133,7 +143,7 @@ add = "Aldoni legosignon por ĉi tiu paĝo"
 remove = "Forigi legosignon"
 manage = "Administri legosignojn"
 more = "… pliaj en „Administri legosignojn“"
-only_web = "Nur retpaĝoj (HTTP/HTTPS) povas esti konservitaj kiel legosignoj."
+only_web = "Nur retpaĝoj (HTTP/HTTPS) kaj lokaj dosieroj povas esti konservitaj kiel legosignoj."
 saved = "Legosigno konservita: {title}"
 remove_title = "Ĉu forigi legosignon?"
 remove_question = """Ĉu forigi la legosignon por
@@ -178,7 +188,8 @@ back_home = "Reen al la komenca paĝo"
 
 [page.start]
 tagline = "Simpla retumilo, kiu montras nur tekston."
-protocols = "Subtenataj estas nur <b>HTTP</b> kaj <b>HTTPS</b>."
+protocols = """Subtenataj estas <b>HTTP</b>, <b>HTTPS</b> kaj lokaj dosieroj (<b>file:</b>, aŭ simple tajpu vojon
+kiel <code>~/Dokumentoj/</code>). Retpaĝoj ne rajtas aliri lokajn dosierojn."""
 no_css = "Neniu CSS, neniu JavaScript, neniuj ŝprucfenestroj."
 images = """Bildoj estas ŝargataj nur, se ili troviĝas sur la sama servilo kiel la paĝo (sama domajno, subdomajnoj inkluzivitaj)
 kaj estas en la formato PNG, JPEG, GIF, BMP aŭ WebP. Bildojn de aliaj serviloj eblas ŝargi per alklako al ilia anstataŭaĵo."""
@@ -301,6 +312,19 @@ text = """La ĉifrite (HTTPS) petita adreso <code>{url}</code> alidirektas al la
 adreso <code>{target}</code>. Tie aliaj povus kunlegi, kion vi vidas kaj sendas, kaj ŝanĝi la
 paĝon survoje. Tial la Anzeiger ne mem sekvis la alidirekton."""
 continue = "Tamen malfermi neĉifrite"
+
+[page.directory]
+heading = "Dosierujo {path}"
+parent = "↑ Supra dosierujo"
+empty = "La dosierujo estas malplena."
+name = "Nomo"
+size = "Grando"
+modified = "Ŝanĝita"
+hidden.one = "{count} kaŝita ero"
+hidden.other = "{count} kaŝitaj eroj"
+bytes.one = "{count} bajto"
+bytes.other = "{count} bajtoj"
+decimal_separator = ","
 
 [page.error]
 title = "Eraro"

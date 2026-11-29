@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import math
+import os
 import queue
 import sys
 import time
@@ -16,7 +17,7 @@ from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
-from . import bookmarks, forms, i18n, images, net, notes
+from . import bookmarks, forms, i18n, images, local, net, notes
 from .i18n import keys, t, tn
 from .layout import FieldOp, ImageOp, Page, render_html, render_text
 from .pages import (BOOKMARKS_URL, CONFIG_URL, HOME_URL, NOTES_URL, PageContext, error_page,
@@ -52,6 +53,7 @@ class Tab:
         self.page: Page | None = None
         self.address = ""        # Inhalt der Adresszeile, wenn der Tab sichtbar ist
         self.secure: bool | None = None   # Seite per HTTPS (True) oder HTTP (False) geladen
+        self.local = False                # Seite ist eine lokale Datei (file:)
         self.status_text = ""
         self.generation = 0
         self.loading = False
@@ -95,9 +97,20 @@ class Tab:
         self.history.append(url)
         self.position = len(self.history) - 1
 
+    def blocks_local(self, url: str) -> bool:
+        """True, wenn die angezeigte Webseite damit auf eine lokale Datei zugreifen würde.
+
+        Lokale Dateien sind nur von lokalen und eingebauten Seiten aus verlinkbar.
+        """
+        current = self.current_url
+        return net.reaches_local(current, url) and not (current and is_internal(current))
+
     def follow_link(self, url: str) -> None:
         if not self.app.allowed(url):
             self.set_status(t("app.only_http", url=url))
+            return
+        if self.blocks_local(url):
+            self.set_status(t("app.local_from_web", url=url))
             return
         current = self.current_url
         fragment = urlsplit(url).fragment
@@ -141,7 +154,7 @@ class Tab:
 
     def view_source(self) -> None:
         """Quelltext der angezeigten Seite in einem neuen Tab rechts daneben."""
-        if self.page is not None and net.is_supported(self.page.url):
+        if self.page is not None and net.is_loadable(self.page.url):
             self.app.new_tab(net.VIEW_SOURCE + net.without_fragment(self.page.url), after=self)
 
     def save_image(self, src: str) -> None:
@@ -228,6 +241,7 @@ class Tab:
         generation = self.generation
         self.loading = True
         self.secure = None
+        self.local = False
         self.set_address(url)
         self.set_status(t("app.loading", url=url))
         self._changed()
@@ -314,6 +328,7 @@ class Tab:
             url, message = payload
             self.loading = False
             self.secure = None
+            self.local = False
             self.current_url = url
             self._show(render_html(error_page(url, message), url))
             self.set_status(message)
@@ -342,6 +357,7 @@ class Tab:
         self.current_url = url
         scheme = urlsplit(net.source_target(page.url) or page.url).scheme
         self.secure = True if scheme == "https" else False if scheme == "http" else None
+        self.local = scheme == net.LOCAL_SCHEME
         if 0 <= self.position < len(self.history):
             self.history[self.position] = url
         self.set_address(url)
@@ -366,6 +382,8 @@ class Tab:
     def _image_note(page_url: str, op: ImageOp) -> str | None:
         if not op.src:
             return t("image.no_address")
+        if net.reaches_local(page_url, op.src):
+            return t("image.local_from_web", url=op.src)
         if not net.same_server(page_url, op.src):
             return t("image.foreign", url=op.src)
         return None
@@ -433,7 +451,8 @@ class App:
         self.reload_button = ttk.Button(bar, text="↻", width=3, command=lambda: self.tab.reload())
         self.url_var = tk.StringVar()
         self.lock_icons = {None: tk.PhotoImage(master=root, width=16, height=16),
-                           True: _lock_icon(root, closed=True), False: _lock_icon(root, closed=False)}
+                           True: _lock_icon(root, closed=True), False: _lock_icon(root, closed=False),
+                           "local": _file_icon(root)}
         self.lock_label = ttk.Label(bar, image=self.lock_icons[None])
         self.lock_label.bind("<Enter>", lambda _e: self.on_hover(self._lock_text()))
         self.lock_label.bind("<Leave>", lambda _e: self.on_hover(None))
@@ -532,7 +551,7 @@ class App:
 
     @staticmethod
     def allowed(url: str) -> bool:
-        return net.is_supported(url) or is_internal(url) or net.source_target(url) is not None
+        return net.is_loadable(url) or is_internal(url) or net.source_target(url) is not None
 
     def home(self) -> None:
         self.tab.navigate(HOME_URL)
@@ -600,6 +619,9 @@ class App:
         if not self.allowed(url):
             current.set_status(t("app.only_http", url=url))
             return
+        if current.blocks_local(url):
+            current.set_status(t("app.local_from_web", url=url))
+            return
         after = current
         if self._opened_from and self._opened_from[0] is current and not self._opened_from[1].closed:
             after = self._opened_from[1]
@@ -662,7 +684,7 @@ class App:
         self.status.set(tab.status_text)
         self._update_buttons()
         self._update_star()
-        self.lock_label.configure(image=self.lock_icons[tab.secure])
+        self.lock_label.configure(image=self.lock_icons["local" if tab.local else tab.secure])
         title = tab.page.title if tab.page is not None and tab.page.title else ""
         self.root.title(t("app.window_title", title=title) if title else "Anzeiger")
 
@@ -803,7 +825,7 @@ class App:
         """Setzt ein Lesezeichen für die aktuelle Seite oder entfernt es nach Rückfrage."""
         tab = self.tab
         url = tab.current_url
-        if not url or not net.is_supported(url):
+        if not url or not net.is_loadable(url):
             self._set_status(t("bookmarks.only_web"))
             return
         try:
@@ -824,17 +846,17 @@ class App:
 
     def _update_star(self) -> None:
         url = self.tab.current_url
-        marked = bool(url and net.is_supported(url) and self._bookmarks().find_url(url) is not None)
+        marked = bool(url and net.is_loadable(url) and self._bookmarks().find_url(url) is not None)
         self.star_button.configure(text="★" if marked else "☆")
 
     def _fill_bookmark_menu(self) -> None:
         menu = self.bookmark_menu
         menu.delete(0, "end")
         url = self.tab.current_url
-        marked = bool(url and net.is_supported(url) and self._bookmarks().find_url(url) is not None)
+        marked = bool(url and net.is_loadable(url) and self._bookmarks().find_url(url) is not None)
         menu.add_command(label=t("bookmarks.remove") if marked else t("bookmarks.add"),
                          accelerator=keys("ctrl", "D"), command=self.toggle_bookmark,
-                         state="normal" if url and net.is_supported(url) else "disabled")
+                         state="normal" if url and net.is_loadable(url) else "disabled")
         menu.add_command(label=t("bookmarks.manage"), accelerator=keys("ctrl", "shift", "O"),
                          command=lambda: self.tab.navigate(BOOKMARKS_URL))
         root = self._bookmarks()
@@ -1091,6 +1113,8 @@ class App:
         self.status.set(message if message else self.tab.status_text)
 
     def _lock_text(self) -> str | None:
+        if self.tab.local:
+            return t("app.local")
         secure = self.tab.secure
         return None if secure is None else t("app.secure") if secure else t("app.insecure")
 
@@ -1154,6 +1178,21 @@ def _lock_icon(root: tk.Misc, closed: bool, size: int = 16) -> tk.PhotoImage:
     return image
 
 
+def _file_icon(root: tk.Misc, size: int = 16) -> tk.PhotoImage:
+    """Blatt mit umgeknickter Ecke für lokale Dateien: weder verschlüsselt noch unverschlüsselt."""
+    image = tk.PhotoImage(master=root, width=size, height=size)
+    left, right, top, bottom, fold = 3, size - 4, 1, size - 2, 4
+    for y in range(top, bottom + 1):
+        for x in range(left, right + 1):
+            corner = x > right - fold and y < top + fold
+            edge = x in (left, right) or y in (top, bottom)
+            diagonal = x - (right - fold) == y - top   # Knickkante der Ecke
+            folded = x == right - fold and y <= top + fold or y == top + fold and x >= right - fold
+            if (edge and not corner) or diagonal or folded:
+                image.put("#333333", (x, y))
+    return image
+
+
 def set_window_icon(root: tk.Tk) -> None:
     """Setzt das Zeitungssymbol als Fenstersymbol (fehlt es, bleibt das Standardsymbol)."""
     icons = resources.files(__package__).joinpath("icons")
@@ -1172,7 +1211,10 @@ def set_window_icon(root: tk.Tk) -> None:
 def main() -> None:
     root = tk.Tk(className="Anzeiger")
     set_window_icon(root)
-    App(root, sys.argv[1] if len(sys.argv) > 1 else None)
+    start = sys.argv[1] if len(sys.argv) > 1 else None
+    if start and os.path.exists(start):   # Datei oder Verzeichnis, auch ohne „./“
+        start = local.path_url(start)
+    App(root, start)
     root.mainloop()
 
 

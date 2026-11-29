@@ -26,7 +26,7 @@ bookmarks_menu = "Bookmarks"
 window_title = "{title} – Anzeiger"
 new_tab = "New tab"
 loading_tab = "Loading …"
-only_http = "Only HTTP and HTTPS are supported: {url}"
+only_http = "Only HTTP, HTTPS and local files (file:) are supported: {url}"
 loading = "Loading {url} …"
 sending = "Sending form to {url} …"
 done = "Done"
@@ -37,6 +37,8 @@ unknown_action = "Unknown action."
 unsupported_type = "Content type “{type}” is not supported."
 secure = "Encrypted connection (HTTPS), the server's certificate was verified."
 insecure = "Unencrypted connection (HTTP) – others can read along and change the content."
+local = "Local file on this computer – nothing was transferred over the network."
+local_from_web = "Web pages may not link to local files: {url}"
 
 [tab_menu]
 reload = "Reload"
@@ -114,16 +116,24 @@ too_large = "image too large ({width}×{height})"
 broken = "image damaged: {error}"
 page_info = "{format}, {width}×{height} pixels"
 page_scaled = " – scaled down to {width}×{height}"
+local_from_web = "Local file on a web page – not loaded: {url}"
 
 [net]
 redirect_unsupported = "Redirect to an unsupported protocol: {url}"
-only_http = "Only HTTP and HTTPS are supported."
+only_http = "Only HTTP, HTTPS and local files (file:) are supported."
 connection_failed = "Connection failed: {error}"
 insecure_redirect = "Redirect from HTTPS to unencrypted HTTP not followed: {url}"
 read_failed = "Error while reading: {error}"
 too_large = "Response too large (over {mb} MB)."
 unpack_failed = "Cannot decompress response: {error}"
 unpacked_too_large = "Decompressed response too large."
+local_from_web = "Web pages may not load local files."
+
+[local]
+remote_host = "file addresses on other computers (“{host}”) are not supported."
+not_found = "File not found: {path}"
+permission = "No permission to read: {path}"
+read_failed = "Cannot read file: {error}"
 
 [bookmarks]
 root = "Bookmarks"
@@ -133,7 +143,7 @@ add = "Bookmark this page"
 remove = "Remove bookmark"
 manage = "Manage bookmarks"
 more = "… more under “Manage bookmarks”"
-only_web = "Only web pages (HTTP/HTTPS) can be bookmarked."
+only_web = "Only web pages (HTTP/HTTPS) and local files can be bookmarked."
 saved = "Bookmark saved: {title}"
 remove_title = "Remove bookmark?"
 remove_question = """Remove the bookmark for
@@ -178,7 +188,8 @@ back_home = "Back to the start page"
 
 [page.start]
 tagline = "A simple browser that shows text only."
-protocols = "Only <b>HTTP</b> and <b>HTTPS</b> are supported."
+protocols = """Supported are <b>HTTP</b>, <b>HTTPS</b> and local files (<b>file:</b>, or simply type a path
+such as <code>~/Documents/</code>). Web pages may not access local files."""
 no_css = "No CSS, no JavaScript, no popups."
 images = """Images are only loaded if they are on the same server as the page (same domain, subdomains included)
 and in PNG, JPEG, GIF, BMP or WebP format. Images from other servers can be loaded by clicking their placeholder."""
@@ -302,6 +313,19 @@ to the <b>unencrypted</b> address <code>{target}</code>. There, others could rea
 send, and change the page on its way. That is why the Anzeiger did not follow the redirect on
 its own."""
 continue = "Open unencrypted anyway"
+
+[page.directory]
+heading = "Directory {path}"
+parent = "↑ Parent directory"
+empty = "The directory is empty."
+name = "Name"
+size = "Size"
+modified = "Modified"
+hidden.one = "{count} hidden entry"
+hidden.other = "{count} hidden entries"
+bytes.one = "{count} byte"
+bytes.other = "{count} bytes"
+decimal_separator = "."
 
 [page.error]
 title = "Error"

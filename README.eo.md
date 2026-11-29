@@ -5,7 +5,11 @@
 Simpla retumilo verkita en Python, kiu montras retpaĝojn kiel puran tekston.
 (*Anzeiger* estas germana vorto por „indikilo“ aŭ „gazeto“.)
 
-- Nur **HTTP** kaj **HTTPS** (ankaŭ ĉe alidirektoj).
+- Nur **HTTP** kaj **HTTPS** (ankaŭ ĉe alidirektoj) kaj **lokaj dosieroj** (`file:`).
+  Vojo kiel `~/Dokumentoj/paĝo.html` aŭ `/tmp/` en la adresa linio iĝas `file:`-adreso;
+  dosierujoj aperas kiel listo kun grando kaj dato de ŝanĝo. Retpaĝoj ne rajtas aliri lokajn
+  dosierojn – nek per ligilo, nek per alidirekto, bildo aŭ fontoteksto.
+  Bildoj de loka paĝo estas ŝargataj, se ili troviĝas en la sama dosierujo aŭ sube.
 - Seruro maldekstre de la adreslinio montras, ĉu la paĝo estis ŝargita ĉifrite (HTTPS, malhela
   seruro) aŭ neĉifrite (HTTP, malfermita ruĝa seruro). Alidirektojn de HTTPS al HTTP la Anzeiger
   ne mem sekvas, sed montras averton kun ligilo.
@@ -98,6 +102,7 @@ Major.Minor.Patch. Ĉiu ŝanĝo estas priskribita (germanlingve) en `anzeiger/ch
 ```sh
 python3 -m anzeiger                      # komenca paĝo
 python3 -m anzeiger https://example.org  # rekte malfermi adreson
+python3 -m anzeiger paĝo.html           # malfermi lokan dosieron aŭ dosierujon
 ```
 
 aŭ post `pip install .` (ekz. en virtuala medio) per la komando `anzeiger`.
@@ -157,9 +162,10 @@ python3 -m unittest discover -s tests
 | Modulo                | Tasko                                                      |
 |-----------------------|------------------------------------------------------------|
 | `anzeiger/net.py`     | HTTP-GET/POST, nur http/https, kuketoj, grandolimoj, signaro |
+| `anzeiger/local.py`   | legi lokajn dosierojn kaj dosierujojn (`file:`)            |
 | `anzeiger/dom.py`     | erartolerema HTML-arbo surbaze de `html.parser`            |
 | `anzeiger/layout.py`  | arbo → montraj instrukcioj (listoj, tabeloj …), sen Tk     |
-| `anzeiger/pages.py`   | enkonstruitaj paĝoj (komenco, ŝanĝoprotokolo, legosignoj, notoj, agordoj, eraro) |
+| `anzeiger/pages.py`   | enkonstruitaj paĝoj (komenco, ŝanĝoprotokolo, legosignoj, notoj, agordoj, eraro, dosierujlisto) |
 | `anzeiger/forms.py`   | kodi formularajn datumojn, difini GET-/POST-peton          |
 | `anzeiger/bookmarks.py`| legosigna dosiero en Netscape-formato (Chrome/Firefox)    |
 | `anzeiger/notes.py`   | notoj en `~/.config/anzeiger/notes.txt`                    |

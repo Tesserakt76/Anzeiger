@@ -5,7 +5,11 @@
 A simple web browser written in Python that shows web pages as plain text.
 (*Anzeiger* is German for “indicator” or “gazette”.)
 
-- **HTTP** and **HTTPS** only (also for redirects).
+- **HTTP** and **HTTPS** only (also for redirects), plus **local files** (`file:`).
+  A path such as `~/Documents/page.html` or `/tmp/` in the address bar becomes a `file:` address;
+  directories are shown as a list with size and modification date. Web pages may not access
+  local files – neither by link nor by redirect, image or source view.
+  Images of a local page are loaded if they are in the same directory or below.
 - A lock left of the address bar shows whether the page was loaded encrypted (HTTPS, dark lock)
   or unencrypted (HTTP, open red lock). Redirects from HTTPS to HTTP are not followed on their
   own; a warning with a link is shown instead.
@@ -98,6 +102,7 @@ Major.Minor.Patch. Every change is described (in German) in `anzeiger/changelog.
 ```sh
 python3 -m anzeiger                      # start page
 python3 -m anzeiger https://example.org  # open an address directly
+python3 -m anzeiger page.html            # open a local file or directory
 ```
 
 or, after `pip install .` (e.g. in a virtual environment), with the command `anzeiger`.
@@ -157,9 +162,10 @@ python3 -m unittest discover -s tests
 | Module                | Purpose                                                    |
 |-----------------------|------------------------------------------------------------|
 | `anzeiger/net.py`     | HTTP GET/POST, http/https only, cookies, size limits, character sets |
+| `anzeiger/local.py`   | reading local files and directories (`file:`)              |
 | `anzeiger/dom.py`     | error-tolerant HTML tree based on `html.parser`            |
 | `anzeiger/layout.py`  | tree → drawing instructions (lists, tables …), without Tk  |
-| `anzeiger/pages.py`   | built-in pages (start, change log, bookmarks, notes, settings, error) |
+| `anzeiger/pages.py`   | built-in pages (start, change log, bookmarks, notes, settings, error, directory listing) |
 | `anzeiger/forms.py`   | encode form data, determine GET/POST request               |
 | `anzeiger/bookmarks.py`| bookmark file in Netscape format (Chrome/Firefox)         |
 | `anzeiger/notes.py`   | notes in `~/.config/anzeiger/notes.txt`                    |

@@ -10,6 +10,53 @@ Schema <b>Major.Minor.Patch</b>:</p>
 <p><a href="about:start">Zurück zur Startseite</a></p>
 <hr>
 
+<h2 id="v0.16.0">0.16.0 – 29.11.2026 (Minor)</h2>
+<ul>
+  <li><b>Neu: Lokale Dateien öffnen (<code>file:</code>).</b> Neben HTTP und HTTPS zeigt der Anzeiger
+      jetzt auch Dateien auf dem eigenen Rechner an, etwa gespeicherte HTML-Seiten oder Textdateien.
+    <ul>
+      <li>In die Adresszeile lässt sich eine <code>file:</code>-Adresse
+          (<code>file:///home/name/seite.html</code>) oder einfach ein Pfad eintippen: Was mit
+          <code>/</code>, <code>~</code>, <code>./</code> oder <code>../</code> beginnt, wird zur
+          <code>file:</code>-Adresse. Auch beim Start geht das: <code>anzeiger seite.html</code> öffnet
+          die Datei, wenn es sie gibt (auch ohne <code>./</code> davor).</li>
+      <li>Der Inhaltstyp ergibt sich aus der Dateiendung (<code>.html</code>, <code>.txt</code>,
+          <code>.md</code>, Bildformate …). Dateien ohne bekannte Endung werden als Text gezeigt, wenn
+          sie nach Text aussehen. Den Zeichensatz bestimmt wie bisher eine BOM oder
+          <code>&lt;meta charset&gt;</code>, sonst wird UTF-8 bzw. Windows-1252 angenommen.</li>
+      <li>Es gilt dieselbe Größengrenze wie für Webseiten (20 MB). Fehlt die Datei oder fehlt die
+          Leseberechtigung, erscheint eine Fehlerseite mit verständlicher Meldung.
+          <code>file:</code>-Adressen auf anderen Rechnern (<code>file://server/…</code>) werden
+          abgelehnt.</li>
+      <li>Links zwischen lokalen Dateien, Lesezeichen (Stern ☆ bzw. Strg+D), Verlauf, Neu laden und
+          <b>Seitenquelltext anzeigen</b> (<code>view-source:file:…</code>) funktionieren wie bei
+          Webseiten.</li>
+      <li>Statt des Schlosses steht links der Adresszeile ein Blatt-Symbol; beim Überfahren sagt die
+          Statuszeile, dass es eine lokale Datei ist und nichts übers Netz übertragen wurde.</li>
+    </ul>
+  </li>
+  <li><b>Neu: Verzeichnisanzeige.</b> Zeigt eine <code>file:</code>-Adresse auf ein Verzeichnis,
+      erscheint eine Liste seiner Einträge mit Größe und Änderungsdatum, Unterverzeichnisse zuerst,
+      darüber ein Link zum übergeordneten Verzeichnis. Versteckte Einträge (Name beginnt mit einem
+      Punkt) stehen gesammelt in einem eigenen Abschnitt am Ende. Die Adresse eines Verzeichnisses
+      endet immer auf <code>/</code>, damit Links darin richtig aufgelöst werden. Dateinamen mit
+      Leerzeichen, Umlauten oder Bytes, die kein UTF-8 sind, funktionieren.</li>
+  <li><b>Sicherheit: Webseiten kommen nicht an lokale Dateien.</b> Auf eine lokale Datei führen nur
+      die Adresszeile, Lesezeichen, die Kommandozeile und Links aus lokalen Dateien oder eingebauten
+      Seiten (<code>about:…</code>). Eine Webseite kann <code>file:</code>-Adressen weder als Link
+      (auch nicht per Mittelklick, über <code>&lt;base&gt;</code> oder <code>&lt;meta refresh&gt;</code>
+      oder als <code>view-source:file:…</code>) noch per Weiterleitung oder als Bild erreichen. Ein
+      lokales Bild auf einer Webseite bleibt ein Platzhalter ohne Klickfunktion. Formulare lassen
+      sich weiterhin nur an HTTP- und HTTPS-Adressen schicken.</li>
+  <li><b>Bilder lokaler Seiten.</b> „Derselbe Server“ heißt bei lokalen Dateien: Das Bild liegt im
+      Verzeichnis der Seite oder darunter. Solche Bilder lädt der Anzeiger von selbst; andere lokale
+      Bilder und Bilder aus dem Netz erscheinen als Platzhalter und lassen sich per Klick nachladen.
+      So meldet ein Zählpixel in einer heruntergeladenen HTML-Datei nicht von selbst an den
+      Absender, dass die Datei geöffnet wurde.</li>
+  <li><b>Geändert:</b> Meldungen und die Startseite nennen lokale Dateien als unterstütztes Protokoll;
+      Lesezeichen lassen sich jetzt auch für lokale Dateien setzen.</li>
+</ul>
+
 <h2 id="v0.15.0">0.15.0 – 26.11.2026 (Minor)</h2>
 <ul>
   <li><b>Neu: Bilder von fremden Servern lassen sich per Klick nachladen.</b> Bilder, die nicht auf

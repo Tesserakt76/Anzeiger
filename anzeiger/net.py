@@ -1,17 +1,21 @@
-"""HTTP/HTTPS-Zugriff. Andere Protokolle (file:, ftp:, data: …) werden abgelehnt."""
+"""HTTP/HTTPS-Zugriff und lokale Dateien (file:). Andere Protokolle (ftp:, data: …) werden abgelehnt.
+
+Lokale Dateien sind nur von lokalen Seiten aus erreichbar: keine Webseite darf per Link,
+Weiterleitung, Bild oder Quelltextansicht auf file:-Adressen zugreifen."""
 
 from __future__ import annotations
 
 import codecs
 import http.cookiejar
 import ipaddress
+import posixpath
 import re
 import ssl
 import urllib.error
 import urllib.request
 import zlib
 from dataclasses import dataclass
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from . import __version__
 from .i18n import t
@@ -21,7 +25,8 @@ MAX_PAGE_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 USER_AGENT = f"Anzeiger/{__version__} (einfacher Textbrowser)"
 ALLOWED_SCHEMES = ("http", "https")
-VIEW_SOURCE = "view-source:"   # vor einer http(s)-Adresse: Quelltext der Seite zeigen
+LOCAL_SCHEME = "file"
+VIEW_SOURCE = "view-source:"   # vor einer http(s)- oder file-Adresse: Quelltext der Seite zeigen
 _accept_language = "de,en;q=0.7"
 
 
@@ -139,7 +144,27 @@ _OPENER = _build_opener()
 
 
 def is_supported(url: str) -> bool:
+    """True für http- und https-Adressen (Netz)."""
     return urlsplit(url).scheme.lower() in ALLOWED_SCHEMES
+
+
+def is_local(url: str) -> bool:
+    """True für file-Adressen (lokale Dateien und Verzeichnisse)."""
+    return urlsplit(url).scheme.lower() == LOCAL_SCHEME
+
+
+def is_loadable(url: str) -> bool:
+    """True, wenn `fetch` die Adresse laden kann (Netz oder lokale Datei)."""
+    return is_supported(url) or is_local(url)
+
+
+def reaches_local(from_url: str | None, url: str) -> bool:
+    """True, wenn eine nicht lokale Seite `from_url` mit `url` auf lokale Dateien zugreifen würde.
+
+    Auch über „view-source:file:…“. Eingebaute Seiten (about:…) prüft der Aufrufer selbst.
+    """
+    target = source_target(url) or url
+    return is_local(target) and not (from_url is not None and is_local(source_target(from_url) or from_url))
 
 
 # Zweite Ebenen unter Länderkennungen, unter denen Domains vergeben werden
@@ -170,10 +195,21 @@ def is_downgrade(from_url: str, to_url: str) -> bool:
 
 
 def same_server(url_a: str, url_b: str) -> bool:
-    """True, wenn beide URLs per HTTP(S) zur selben Domain (inkl. Subdomains) gehören."""
+    """True, wenn beide URLs per HTTP(S) zur selben Domain (inkl. Subdomains) gehören.
+
+    Bei lokalen Dateien: `url_b` liegt im Verzeichnis von `url_a` oder darunter.
+    """
+    if is_local(url_a) or is_local(url_b):
+        return is_local(url_a) and is_local(url_b) and _in_directory(url_a, url_b)
     a, b = urlsplit(url_a).hostname, urlsplit(url_b).hostname
     return (is_supported(url_a) and is_supported(url_b)
             and a is not None and b is not None and site_domain(a) == site_domain(b))
+
+
+def _in_directory(page_url: str, url: str) -> bool:
+    folder = posixpath.dirname(unquote(urlsplit(page_url).path))
+    path = posixpath.normpath(unquote(urlsplit(url).path))
+    return path.startswith(folder.rstrip("/") + "/")
 
 
 def without_fragment(url: str) -> str:
@@ -181,18 +217,26 @@ def without_fragment(url: str) -> str:
 
 
 def source_target(url: str) -> str | None:
-    """Die Adresse hinter „view-source:“, falls es eine http(s)-Adresse ist, sonst None."""
+    """Die Adresse hinter „view-source:“, falls es eine http(s)- oder file-Adresse ist, sonst None."""
     if url[:len(VIEW_SOURCE)].lower() != VIEW_SOURCE:
         return None
     target = url[len(VIEW_SOURCE):]
-    return target if is_supported(target) else None
+    return target if is_loadable(target) else None
 
 
 def user_url(text: str) -> str:
-    """Macht aus einer Benutzereingabe eine vollständige URL (Standard: https)."""
+    """Macht aus einer Benutzereingabe eine vollständige URL (Standard: https).
+
+    Dateipfade (beginnend mit „/“, „~“ oder „./“) werden zu file-Adressen.
+    """
     text = text.strip()
     if text[:len(VIEW_SOURCE)].lower() == VIEW_SOURCE:
         return VIEW_SOURCE + user_url(text[len(VIEW_SOURCE):])
+    if text.startswith(("/", "~", "./", "../")):
+        from . import local
+        return local.path_url(text)
+    if is_local(text):
+        return text
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", text):
         text = "https://" + text
     return text
@@ -235,6 +279,11 @@ def fetch(url: str, accept: str = "text/html,application/xhtml+xml,text/plain;q=
     deren Formular abgeschickt wird (für den Origin-Kopf); `first_party` die Seite,
     für die ein Inhalt nachgeladen wird (Drittanbieter-Cookies).
     """
+    if first_party is not None and reaches_local(first_party, url):
+        raise FetchError(t("net.local_from_web"))
+    if is_local(url):
+        from . import local   # erst hier, local braucht selbst dieses Modul
+        return local.read(url, max_bytes)
     if not is_supported(url):
         raise FetchError(t("net.only_http"))
     headers = {

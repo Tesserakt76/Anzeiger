@@ -1,3 +1,3 @@
-"""Anzeiger – ein einfacher Textbrowser für HTTP und HTTPS."""
+"""Anzeiger – ein einfacher Textbrowser für HTTP, HTTPS und lokale Dateien."""
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"

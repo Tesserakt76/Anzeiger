@@ -354,7 +354,8 @@ class PageView(ttk.Frame):
                 number = len(self.images)
                 self.images.append((number, op))
                 note = image_note(op)
-                if note is not None and op.src and self.on_load_images:
+                if (note is not None and op.src and self.on_load_images
+                        and not net.reaches_local(self.page_url, op.src)):
                     self._blocked_images.add(number)
                     if op.style.href is None:
                         note = t("image.click_to_load", note=note)
@@ -832,7 +833,7 @@ class PageView(ttk.Frame):
         if len(all_blocked) > 1:
             groups[2].append((t("context.load_all_images", count=len(all_blocked)),
                               lambda: self.load_images(all_blocked), True))
-        if self.on_view_source and net.is_supported(self.page_url):
+        if self.on_view_source and net.is_loadable(self.page_url):
             groups[3].append((t("context.view_source"), self.on_view_source, True))
         entries: MenuEntries = []
         for group in groups:

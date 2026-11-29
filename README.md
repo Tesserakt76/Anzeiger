@@ -4,10 +4,15 @@
 
 Ein einfacher Internet-Browser in Python, der Webseiten als reinen Text darstellt.
 
-- Nur **HTTP** und **HTTPS** (auch bei Weiterleitungen).
+- Nur **HTTP** und **HTTPS** (auch bei Weiterleitungen) sowie **lokale Dateien** (`file:`).
+  Ein Pfad wie `~/Dokumente/seite.html` oder `/tmp/` in der Adresszeile wird zur `file:`-Adresse;
+  Verzeichnisse erscheinen als Liste mit Größe und Änderungsdatum. Webseiten dürfen nicht auf
+  lokale Dateien zugreifen – weder per Link noch per Weiterleitung, Bild oder Quelltextansicht.
+  Bilder einer lokalen Seite werden geladen, wenn sie im selben Verzeichnis oder darunter liegen.
 - Ein Schloss links der Adresszeile zeigt, ob die Seite verschlüsselt (HTTPS, dunkles Schloss)
   oder unverschlüsselt (HTTP, offenes rotes Schloss) geladen wurde. Weiterleitungen von HTTPS
   auf HTTP folgt der Anzeiger nicht von selbst, sondern zeigt eine Warnung mit Link.
+  Bei lokalen Dateien steht dort ein Blatt-Symbol.
 - Kein CSS, kein JavaScript, keine Popups.
 - Überschriften `h1`–`h6`, Absätze, Hervorhebungen, `pre`/`code`, Zitate,
   geordnete (`1.`, `a.`, `i.` …) und ungeordnete (`*`) Listen beliebig verschachtelt,
@@ -97,6 +102,7 @@ Major.Minor.Patch. Jede Änderung wird in `anzeiger/changelog.html` beschrieben.
 ```sh
 python3 -m anzeiger                      # Startseite
 python3 -m anzeiger https://example.org  # direkt eine Adresse öffnen
+python3 -m anzeiger seite.html           # lokale Datei oder Verzeichnis öffnen
 ```
 
 oder nach `pip install .` (z.B. in einer virtuellen Umgebung) mit dem Befehl `anzeiger`.
@@ -156,9 +162,10 @@ python3 -m unittest discover -s tests
 | Modul                 | Aufgabe                                                    |
 |-----------------------|------------------------------------------------------------|
 | `anzeiger/net.py`     | HTTP-GET/POST, nur http/https, Cookies, Größenlimits, Zeichensatz |
+| `anzeiger/local.py`   | lokale Dateien und Verzeichnisse (`file:`) lesen           |
 | `anzeiger/dom.py`     | fehlertoleranter HTML-Baum auf Basis von `html.parser`     |
 | `anzeiger/layout.py`  | Baum → Darstellungsanweisungen (Listen, Tabellen …), ohne Tk |
-| `anzeiger/pages.py`   | eingebaute Seiten (Start, Änderungsprotokoll, Lesezeichen, Notizen, Einstellungen, Fehler) |
+| `anzeiger/pages.py`   | eingebaute Seiten (Start, Änderungsprotokoll, Lesezeichen, Notizen, Einstellungen, Fehler, Verzeichnisliste) |
 | `anzeiger/forms.py`   | Formulardaten kodieren, GET-/POST-Anfrage bestimmen        |
 | `anzeiger/bookmarks.py`| Lesezeichen-Datei im Netscape-Format (Chrome/Firefox)    |
 | `anzeiger/notes.py`   | Notizen in `~/.config/anzeiger/notes.txt`                  |

@@ -1,10 +1,11 @@
 """Eingebaute Seiten (about:…): Startseite, Änderungsprotokoll, Einstellungen, Lesezeichen,
-Notizen, Fehlerseite, Warnung vor unverschlüsselter Weiterleitung und die Seite für direkt
-aufgerufene Bilder."""
+Notizen, Fehlerseite, Warnung vor unverschlüsselter Weiterleitung, die Seite für direkt
+aufgerufene Bilder und die Liste eines lokalen Verzeichnisses."""
 
 from __future__ import annotations
 
 import html
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from importlib import resources
@@ -287,6 +288,54 @@ def image_page(url: str, image_format: str, size: tuple[int, int], shown: tuple[
     return (f"<title>{html.escape(name)} ({size[0]}×{size[1]})</title>"
             f'<p><img src="{html.escape(url)}" alt="{html.escape(name)}"></p>'
             f"<p><small>{html.escape(info)}</small></p>")
+
+
+# (angezeigter Name, kodierter Name für den Link, Verzeichnis?, Größe in Bytes, Änderungszeit)
+DirectoryEntry = tuple[str, str, bool, int | None, float | None]
+_UNITS = ("KB", "MB", "GB", "TB")
+
+
+def _size(size: int | None) -> str:
+    if size is None:
+        return ""
+    if size < 1024:
+        return tn("page.directory.bytes", size)
+    value = float(size)
+    for unit in _UNITS:
+        value /= 1024
+        if value < 1024 or unit == _UNITS[-1]:
+            break
+    return f"{value:.1f}".replace(".", t("page.directory.decimal_separator")) + f" {unit}"
+
+
+def _directory_rows(entries: list[DirectoryEntry]) -> str:
+    rows = []
+    for name, link, is_dir, size, modified in entries:
+        href = html.escape(link + ("/" if is_dir else ""), quote=True)
+        label = html.escape(name + ("/" if is_dir else ""))
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(modified)) if modified is not None else ""
+        rows.append(f'<tr><td><a href="{href}">{label}</a></td><td align="right">{_size(size)}</td>'
+                    f"<td>{when}</td></tr>")
+    return "".join(rows)
+
+
+def _directory_table(entries: list[DirectoryEntry]) -> str:
+    return (f'<table><tr><th>{t("page.directory.name")}</th><th>{t("page.directory.size")}</th>'
+            f'<th>{t("page.directory.modified")}</th></tr>{_directory_rows(entries)}</table>')
+
+
+def directory_page(path: str, has_parent: bool, entries: list[DirectoryEntry]) -> str:
+    """Inhalt eines lokalen Verzeichnisses: Unterverzeichnisse zuerst, versteckte Einträge (.…) am Ende."""
+    entries = sorted(entries, key=lambda e: (not e[2], e[0].casefold(), e[0]))
+    visible = [e for e in entries if not e[0].startswith(".")]
+    hidden = [e for e in entries if e[0].startswith(".")]
+    parent = f'<p><a href="../">{t("page.directory.parent")}</a></p>' if has_parent else ""
+    listing = _directory_table(visible) if visible else f"<p>{t('page.directory.empty')}</p>"
+    if hidden:
+        listing += f'<h2>{tn("page.directory.hidden", len(hidden))}</h2>{_directory_table(hidden)}'
+    return (f"<title>{html.escape(path)}</title>"
+            f"<h1>{t('page.directory.heading', path=html.escape(path))}</h1>"
+            f"{parent}{listing}")
 
 
 def error_page(url: str, message: str) -> str:
